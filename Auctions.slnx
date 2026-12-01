@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Auctions.Api/Auctions.Api.csproj" Id="bad6fb01-ac14-4b98-9d98-be1bf0fe7b0d" />
+    <Project Path="src/Auctions.Shared/Auctions.Shared.csproj" Id="d640ec8a-3ff1-4ca2-9d51-57f3bd59493b" />
+    <Project Path="src/Auctions.Web/Auctions.Web.csproj" Id="8f425e96-7dac-4569-92a6-e7dc9275861b" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Auctions.Tests/Auctions.Tests.csproj" Id="1f130202-b932-411a-895e-5c1a244b114c" />
+  </Folder>
+</Solution>
