@@ -1,0 +1,17 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace Auctions.Shared.Auctions;
+
+public record UpdateAuctionRequest
+{
+    [Required]
+    [StringLength(200, MinimumLength = 3)]
+    public string Title { get; init; } = string.Empty;
+
+    [Required]
+    [StringLength(4000)]
+    public string Description { get; init; } = string.Empty;
+
+    [Range(typeof(decimal), "0.01", "9999999999.99")]
+    public decimal StartingPrice { get; init; }
+}
