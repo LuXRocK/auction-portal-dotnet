@@ -1,0 +1,114 @@
+﻿using Auctions.Api.Configuration;
+using Auctions.Api.Data;
+using Auctions.Api.Domain;
+using Auctions.Shared.Auctions;
+using Auctions.Shared.Common;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace Auctions.Api.Services;
+
+public class AuctionService(
+    AppDbContext db,
+    TimeProvider timeProvider,
+    IOptions<AuctionSettings> settings)
+{
+    public async Task<Result<PagedResult<AuctionDto>>> GetAuctionsAsync(
+        AuctionQuery query,
+        CancellationToken cancellationToken)
+    {
+        var auctions = db.Auctions.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var search = query.Search.Trim().ToLower();
+            auctions = auctions.Where(a => a.Title.ToLower().Contains(search));
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Status))
+        {
+            var statusName = Enum.GetNames<AuctionStatus>().FirstOrDefault(name => string.Equals(name, query.Status, StringComparison.OrdinalIgnoreCase));
+
+            if(statusName is null) return Result<PagedResult<AuctionDto>>.Invalid($"Unknown status '{query.Status}'.");
+
+            var status = Enum.Parse<AuctionStatus>(statusName);
+            auctions = auctions.Where(a => a.Status == status);
+        }
+
+        var totalCount = await auctions.CountAsync(cancellationToken);
+
+        var items = await auctions
+            .OrderBy(a => a.EndsAt)
+            .ThenBy(a => a.Id)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .ToListAsync(cancellationToken);
+
+        var page = new PagedResult<AuctionDto>(
+            items.Select(a => a.ToDto()).ToList(),
+            query.Page,
+            query.PageSize,
+            totalCount);
+
+        return Result<PagedResult<AuctionDto>>.Success(page);
+    }
+
+    public async Task<Result<AuctionDto>> GetByIdAsync(int id, CancellationToken cancellationToken)
+    {
+        var auction = await db.Auctions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
+
+        return auction is null
+            ? Result<AuctionDto>.NotFound($"Auction {id} not found.")
+            : Result<AuctionDto>.Success(auction.ToDto());
+    }
+
+    public async Task<Result<AuctionDto>> CreateAsync(
+        CreateAuctionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var rules = settings.Value;
+
+        var result = Auction.Create(
+            request.Title,
+            request.Description,
+            request.StartingPrice,
+            request.DurationDays,
+            rules.MinDurationDays,
+            rules.MaxDurationDays,
+            timeProvider.GetUtcNow());
+
+        if (!result.IsSuccess) return Result<AuctionDto>.Invalid(result.Message!);
+
+        var auction = result.Value!;
+        db.Auctions.Add(auction);
+        await db.SaveChangesAsync(cancellationToken);
+
+        return Result<AuctionDto>.Success(auction.ToDto());
+    }
+
+    public async Task<Result<AuctionDto>> UpdateAsync(
+        int id,
+        UpdateAuctionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var auction = await db.Auctions.FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
+
+        if (auction is null) return Result<AuctionDto>.NotFound($"Auction {id} not found");
+
+        var result = auction.UpdateDetails(
+            request.Title,
+            request.Description,
+            request.StartingPrice,
+            timeProvider.GetUtcNow());
+
+        if (!result.IsSuccess) return Result<AuctionDto>.Invalid(result.Message!);
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        return Result<AuctionDto>.Success(auction.ToDto());
+    }
+
+}

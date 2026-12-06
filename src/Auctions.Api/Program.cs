@@ -1,6 +1,8 @@
 using Auctions.Api.Data;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
+using Auctions.Api.Configuration;
+using Auctions.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,6 +11,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+
+builder.Services.Configure<AuctionSettings>(
+    builder.Configuration.GetSection(AuctionSettings.SectionName));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<AuctionService>();
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 

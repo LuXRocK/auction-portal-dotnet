@@ -16,5 +16,51 @@ public class Auction
     // Concurrency token: mapped to PostgreSQL system column xmin
     [Timestamp]
     public uint Version { get; set; }
+
+
+    public static Result<Auction> Create(
+        string title,
+        string description,
+        decimal startingPrice,
+        int durationDays,
+        int minDurationDays,
+        int maxDurationDays,
+        DateTimeOffset now)
+    {
+        if (startingPrice <= 0) return Result<Auction>.Invalid("Starting price must be greater than zero.");
+        if (durationDays < minDurationDays || durationDays > maxDurationDays) return Result<Auction>.Invalid($"Duration must be between {minDurationDays} and {maxDurationDays} days.");
+
+        var auction = new Auction
+        {
+            Title = title.Trim(),
+            Description = description.Trim(),
+            StartingPrice = startingPrice,
+            CurrentPrice = startingPrice,
+            StartsAt = now,
+            EndsAt = now.AddDays(durationDays),
+            Status = AuctionStatus.Active
+        };
+
+        return Result<Auction>.Success(auction);
+    }
+
+    public Result<Auction> UpdateDetails(
+        string title,
+        string description,
+        decimal startingPrice,
+        DateTimeOffset now)
+    {
+        if (Status != AuctionStatus.Active || EndsAt <= now) return Result<Auction>.Invalid("Only active auctions can be edited.");
+        if (startingPrice <= 0) return Result<Auction>.Invalid("Starting price must be greater than zero.");
+
+        //TODO: block editing when the auction alredy has bids
+
+        Title = title.Trim();
+        Description = description.Trim();
+        StartingPrice = startingPrice;
+        CurrentPrice = startingPrice;
+
+        return Result<Auction>.Success(this);
+    }
 }
 
