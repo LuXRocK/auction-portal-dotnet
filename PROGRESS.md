@@ -18,7 +18,7 @@ CLAUDE.md opisuje *co* budujemy. Ten plik opisuje *gdzie jesteśmy* i *jak mi po
 | # | Etap | Stan |
 | --- | --- | --- |
 | 1 | Szkielet rozwiązania, Docker Compose z PostgreSQL, DbContext, pierwsza migracja, UI OpenAPI | zrobione |
-| 2 | CRUD aukcji (bez logowania) + lista z wyszukiwaniem i paginacją | **w trakcie** (krok 2 z 5) |
+| 2 | CRUD aukcji (bez logowania) + lista z wyszukiwaniem i paginacją | **w trakcie** (zrobione kroki 1, 2, 5; następny: 3) |
 | 3 | Identity: rejestracja, logowanie, role | — |
 | 4 | Składanie ofert + reguły + testy jednostkowe | — |
 | 5 | Współbieżność ofert + test integracyjny z Testcontainers | — |
@@ -34,29 +34,22 @@ CLAUDE.md opisuje *co* budujemy. Ten plik opisuje *gdzie jesteśmy* i *jak mi po
 - `4a6e220` chore: add docker compose with postgres
 - `093d748` chore: added initial migration and scalar (EF Core + Npgsql, `AppDbContext`, encja `Auction`, migracja `InitialCreate`, Scalar)
 - `b223912` feat: add auction DTOs to shared project
+- `97f3129` feat: add auction service with domain rules && chore: remove weather forecast sample
 
 ## Gdzie jestem teraz
 
-**Etap 2, krok 2 (AuctionService i reguły w domenie) — kod napisany, jeszcze NIE zacommitowany.**
+**Etap 2, kroki 2 i 5 zrobione** (commit `97f3129`: `AuctionService`, reguły w domenie, `Result<T>`, `AuctionSettings`, usunięty przykład WeatherForecast z API i Blazora).
 
-Zmiany w working tree:
-- `Configuration/AuctionSettings.cs` + sekcja `"Auctions"` (`MinDurationDays` 1, `MaxDurationDays` 30) w `appsettings.json` — Options pattern.
-- `Domain/Result.cs` — `Result<T>` (`Success` / `NotFound` / `Invalid`) i enum `ErrorType`.
-- `Domain/Auction.cs` — metody `static Create(...)` i `UpdateDetails(...)` z regułami (cena > 0, czas trwania w limicie, edycja tylko aktywnej i niezakończonej aukcji, `TODO` na blokadę edycji przy ofertach).
-- `Services/AuctionMappings.cs` (`ToDto()`), `Services/AuctionService.cs` (`GetAuctionsAsync`, `GetByIdAsync`, `CreateAsync`, `UpdateAsync`).
-- `Program.cs` — `Configure<AuctionSettings>`, `AddSingleton(TimeProvider.System)`, `AddScoped<AuctionService>()`.
+Drobiazg do poprawki przy następnym commicie: w `Services/AuctionService.cs` nadal jest zbędny `using Microsoft.AspNetCore.Mvc.RazorPages;`.
 
-Przed commitem: usunąć zbędny `using Microsoft.AspNetCore.Mvc.RazorPages;` z `AuctionService.cs`. `Auctions.Api.csproj` jest zmieniony tylko w końcach linii (można dołączyć albo odrzucić).
-Proponowany commit: `feat: add auction service with domain rules`.
-
-Możliwe, że w międzyczasie usunąłem przykład WeatherForecast (krok 5 niżej) — sprawdź `git status`.
+Następny krok: **3 — `AuctionsController`**. Przed nim (pierwsza sesja w trybie nakierowywania) sprawdzenie, ile rozumiem z dotychczasowej pracy.
 
 ## Następne kroki (Etap 2)
 
 3. **`AuctionsController`** (`api/auctions`): `GET` lista (`[FromQuery] AuctionQuery`), `GET {id:int}`, `POST` (zwraca `201 CreatedAtAction`), `PUT {id:int}`. Bez `DELETE` — decyzja: aukcje będą później anulowane (`Status = Cancelled`), nie usuwane. Zamiana `Result` → HTTP: `NotFound` → 404, `Validation` → 400, w formacie `ProblemDetails` (`Problem(...)`), plus `builder.Services.AddProblemDetails()`. Test ręczny w Scalarze (poprawne dane, 90 dni → 400, pusty tytuł → 400, nieistniejące id → 404, `status=banana` → 400) i podgląd w `psql`.
    W dokumencie-tutorialu jest gotowa wersja tego kroku, ale w trybie nakierowywania traktuj ją tylko jako punkt odniesienia dla siebie.
 4. **Testy jednostkowe** w `Auctions.Tests` dla `Auction.Create` i `Auction.UpdateDetails` (bez bazy; czas podawany jako parametr `now`). Usunąć `UnitTest1.cs`. Jeśli potrzebny `FakeTimeProvider` (pakiet `Microsoft.Extensions.TimeProvider.Testing`) — zapytaj, bo nie ma go w stosie z CLAUDE.md.
-5. **Sprzątanie**: usunięcie przykładu WeatherForecast z API i z Blazora (jeśli jeszcze nie zrobione).
+5. ~~**Sprzątanie**: usunięcie przykładu WeatherForecast z API i z Blazora~~ — zrobione w `97f3129`.
 
 Potem Etap 3 (Identity). Przed nim przedstaw plan i poczekaj na akceptację (zasada z CLAUDE.md).
 

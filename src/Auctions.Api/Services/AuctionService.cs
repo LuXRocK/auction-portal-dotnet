@@ -3,7 +3,6 @@ using Auctions.Api.Data;
 using Auctions.Api.Domain;
 using Auctions.Shared.Auctions;
 using Auctions.Shared.Common;
-using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
