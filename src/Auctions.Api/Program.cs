@@ -17,6 +17,8 @@ builder.Services.Configure<AuctionSettings>(
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AuctionService>();
 
+builder.Services.AddProblemDetails();
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 

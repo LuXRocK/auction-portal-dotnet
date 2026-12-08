@@ -12,6 +12,6 @@ public record UpdateAuctionRequest
     [StringLength(4000)]
     public string Description { get; init; } = string.Empty;
 
-    [Range(typeof(decimal), "0.01", "9999999999.99")]
+    [Range(typeof(decimal), "0.01", "9999999999.99", ParseLimitsInInvariantCulture = true)]
     public decimal StartingPrice { get; init; }
 }
