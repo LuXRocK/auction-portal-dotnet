@@ -27,6 +27,8 @@ public class Auction
         int maxDurationDays,
         DateTimeOffset now)
     {
+        if (string.IsNullOrWhiteSpace(title)) return Result<Auction>.Invalid("Title can't be empty.");
+        if (string.IsNullOrWhiteSpace(description)) return Result<Auction>.Invalid("Description can't be empty.");
         if (startingPrice <= 0) return Result<Auction>.Invalid("Starting price must be greater than zero.");
         if (durationDays < minDurationDays || durationDays > maxDurationDays) return Result<Auction>.Invalid($"Duration must be between {minDurationDays} and {maxDurationDays} days.");
 
@@ -51,6 +53,8 @@ public class Auction
         DateTimeOffset now)
     {
         if (Status != AuctionStatus.Active || EndsAt <= now) return Result<Auction>.Invalid("Only active auctions can be edited.");
+        if (string.IsNullOrWhiteSpace(title)) return Result<Auction>.Invalid("Title can't be empty.");
+        if (string.IsNullOrWhiteSpace(description)) return Result<Auction>.Invalid("Description can't be empty.");
         if (startingPrice <= 0) return Result<Auction>.Invalid("Starting price must be greater than zero.");
 
         //TODO: block editing when the auction alredy has bids
