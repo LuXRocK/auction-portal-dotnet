@@ -1,6 +1,9 @@
 ﻿using Auctions.Api.Services;
 using Auctions.Shared.Auctions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Auctions.Api.Controllers;
 
@@ -8,6 +11,11 @@ namespace Auctions.Api.Controllers;
 [Route("api/auctions")]
 public class AuctionsController(AuctionService service) : ControllerBase
 {
+    private string GetUserId()
+    {
+        return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new InvalidOperationException("Missing user name claim (ClaimTypes.NameIdentifier).");
+    }
+
     [HttpGet]
     public async Task<IActionResult> GetAuctions([FromQuery] AuctionQuery query, CancellationToken cancellationToken)
     {
@@ -23,16 +31,18 @@ public class AuctionsController(AuctionService service) : ControllerBase
     }
 
     [HttpPost]
+    [Authorize]
     public async Task<IActionResult> Create(CreateAuctionRequest request, CancellationToken cancellationToken)
     {
-        var result = await service.CreateAsync(request, cancellationToken);
+        var result = await service.CreateAsync(GetUserId(), request, cancellationToken);
         return this.ToHttp(result, dto => CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto));
     }
 
     [HttpPut("{id:int}")]
+    [Authorize]
     public async Task<IActionResult> Update(int id, UpdateAuctionRequest request, CancellationToken cancellationToken)
     {
-        var result = await service.UpdateAsync(id, request, cancellationToken);
+        var result = await service.UpdateAsync(GetUserId(), id, request, cancellationToken);
         return this.ToHttp(result);
     }
 }

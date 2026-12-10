@@ -12,6 +12,7 @@ public class AuctionUpdateDetailsTests
     {
         return new Auction
         {
+            SellerId = "Seller",
             Title = "Rower",
             Description = "Rower miejski",
             StartingPrice = 100m,
@@ -30,7 +31,7 @@ public class AuctionUpdateDetailsTests
         var startsAt = auction.StartsAt;
         var endsAt = auction.EndsAt;
         //Act
-        var result = auction.UpdateDetails("   Rower górski   ", "Rower górski, mało używany", 150m, now);
+        var result = auction.UpdateDetails(auction.SellerId, "   Rower górski   ", "Rower górski, mało używany", 150m, now);
 
         //Assert
         Assert.True(result.IsSuccess);
@@ -50,7 +51,7 @@ public class AuctionUpdateDetailsTests
     {
         var auction = CreateActiveAuction(status);
 
-        var result = auction.UpdateDetails("Rower górski", "Rower górski, mało używany", 150m, now);
+        var result = auction.UpdateDetails(auction.SellerId, "Rower górski", "Rower górski, mało używany", 150m, now);
 
         Assert.True(!result.IsSuccess);
         Assert.Equal(ErrorType.Validation, result.Error);
@@ -63,7 +64,7 @@ public class AuctionUpdateDetailsTests
     {
         var auction = CreateActiveAuction(endsAt: now.AddMinutes(minutes));
 
-        var result = auction.UpdateDetails("Rower górski", "Rower górski, mało używany", 150m, now);
+        var result = auction.UpdateDetails(auction.SellerId, "Rower górski", "Rower górski, mało używany", 150m, now);
 
         Assert.True(!result.IsSuccess);
         Assert.Equal(ErrorType.Validation, result.Error);
@@ -74,7 +75,7 @@ public class AuctionUpdateDetailsTests
     {
         var auction = CreateActiveAuction(endsAt: now.AddMinutes(1));
 
-        var result = auction.UpdateDetails("Rower górski", "Rower górski, mało używany", 150m, now);
+        var result = auction.UpdateDetails(auction.SellerId, "Rower górski", "Rower górski, mało używany", 150m, now);
 
         Assert.True(result.IsSuccess);
     }
@@ -87,7 +88,7 @@ public class AuctionUpdateDetailsTests
     {
         var auction = CreateActiveAuction();
 
-        var result = auction.UpdateDetails("Rower górski", "Rower górski, mało używany", (decimal)price, now);
+        var result = auction.UpdateDetails(auction.SellerId, "Rower górski", "Rower górski, mało używany", (decimal)price, now);
 
         Assert.True(!result.IsSuccess);
         Assert.Equal(ErrorType.Validation, result.Error);
@@ -100,7 +101,7 @@ public class AuctionUpdateDetailsTests
     {
         var auction = CreateActiveAuction();
 
-        var result = auction.UpdateDetails(title, "Rower górski, mało używany", 150m, now);
+        var result = auction.UpdateDetails(auction.SellerId, title, "Rower górski, mało używany", 150m, now);
 
         Assert.True(!result.IsSuccess);
         Assert.Equal(ErrorType.Validation, result.Error);
@@ -113,9 +114,41 @@ public class AuctionUpdateDetailsTests
     {
         var auction = CreateActiveAuction();
 
-        var result = auction.UpdateDetails("Rower górski", description, 150m, now);
+        var result = auction.UpdateDetails(auction.SellerId, "Rower górski", description, 150m, now);
 
         Assert.True(!result.IsSuccess);
         Assert.Equal(ErrorType.Validation, result.Error);
+    }
+
+    [Theory]
+    [InlineData("User")]
+    [InlineData("Seler")]
+    [InlineData("seller")]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void UpdateDetails_ForeignUser_ReturnsForbidden(string foreignUser)
+    {
+        var auction = CreateActiveAuction();
+
+        var result = auction.UpdateDetails(foreignUser, "Rower górski", "Rower górski, mało używany", 150m, now);
+
+        Assert.True(!result.IsSuccess);
+        Assert.Equal(ErrorType.Forbidden, result.Error);
+    }
+
+    [Theory]
+    [InlineData("User")]
+    [InlineData("Seler")]
+    [InlineData("seller")]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void UpdateDetails_ForeignUserEndedAuction_ReturnsForbidden(string foreignUser)
+    {
+        var auction = CreateActiveAuction(endsAt: now.AddMinutes(-1));
+
+        var result = auction.UpdateDetails(foreignUser, "Rower górski", "Rower górski, mało używany", 150m, now);
+
+        Assert.True(!result.IsSuccess);
+        Assert.Equal(ErrorType.Forbidden, result.Error);
     }
 }

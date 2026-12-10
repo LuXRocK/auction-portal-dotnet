@@ -65,21 +65,23 @@ public class AuctionService(
     }
 
     public async Task<Result<AuctionDto>> CreateAsync(
+        string sellerId,
         CreateAuctionRequest request,
         CancellationToken cancellationToken)
     {
         var rules = settings.Value;
 
         var result = Auction.Create(
-            request.Title,
-            request.Description,
-            request.StartingPrice,
-            request.DurationDays,
-            rules.MinDurationDays,
-            rules.MaxDurationDays,
-            timeProvider.GetUtcNow());
+            sellerId: sellerId,
+            title: request.Title,
+            description: request.Description,
+            startingPrice: request.StartingPrice,
+            durationDays: request.DurationDays,
+            minDurationDays: rules.MinDurationDays,
+            maxDurationDays: rules.MaxDurationDays,
+            now: timeProvider.GetUtcNow());
 
-        if (!result.IsSuccess) return Result<AuctionDto>.Invalid(result.Message!);
+        if (!result.IsSuccess) return Result<AuctionDto>.Failure(result.Error.Value, result.Message!);
 
         var auction = result.Value!;
         db.Auctions.Add(auction);
@@ -89,6 +91,7 @@ public class AuctionService(
     }
 
     public async Task<Result<AuctionDto>> UpdateAsync(
+        string userId,
         int id,
         UpdateAuctionRequest request,
         CancellationToken cancellationToken)
@@ -98,12 +101,13 @@ public class AuctionService(
         if (auction is null) return Result<AuctionDto>.NotFound($"Auction {id} not found");
 
         var result = auction.UpdateDetails(
-            request.Title,
-            request.Description,
-            request.StartingPrice,
-            timeProvider.GetUtcNow());
+            userId: userId,
+            title: request.Title,
+            description: request.Description,
+            startingPrice: request.StartingPrice,
+            now: timeProvider.GetUtcNow());
 
-        if (!result.IsSuccess) return Result<AuctionDto>.Invalid(result.Message!);
+        if (!result.IsSuccess) return Result<AuctionDto>.Failure(result.Error.Value, result.Message!);
 
         await db.SaveChangesAsync(cancellationToken);
 

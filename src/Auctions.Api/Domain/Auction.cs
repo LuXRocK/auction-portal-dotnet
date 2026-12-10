@@ -7,6 +7,7 @@ public class Auction
     public int Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Description {  get; set; } = string.Empty;
+    public string SellerId { get; set; } = string.Empty;
     public decimal StartingPrice { get; set; }
     public decimal CurrentPrice { get; set; }
     public DateTimeOffset StartsAt { get; set; }
@@ -19,6 +20,7 @@ public class Auction
 
 
     public static Result<Auction> Create(
+        string sellerId,
         string title,
         string description,
         decimal startingPrice,
@@ -27,6 +29,7 @@ public class Auction
         int maxDurationDays,
         DateTimeOffset now)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sellerId);
         if (string.IsNullOrWhiteSpace(title)) return Result<Auction>.Invalid("Title can't be empty.");
         if (string.IsNullOrWhiteSpace(description)) return Result<Auction>.Invalid("Description can't be empty.");
         if (startingPrice <= 0) return Result<Auction>.Invalid("Starting price must be greater than zero.");
@@ -34,6 +37,7 @@ public class Auction
 
         var auction = new Auction
         {
+            SellerId = sellerId,
             Title = title.Trim(),
             Description = description.Trim(),
             StartingPrice = startingPrice,
@@ -47,11 +51,13 @@ public class Auction
     }
 
     public Result<Auction> UpdateDetails(
+        string userId,
         string title,
         string description,
         decimal startingPrice,
         DateTimeOffset now)
     {
+        if (userId != SellerId) return Result<Auction>.Forbidden("Only the owner can update auction.");
         if (Status != AuctionStatus.Active || EndsAt <= now) return Result<Auction>.Invalid("Only active auctions can be edited.");
         if (string.IsNullOrWhiteSpace(title)) return Result<Auction>.Invalid("Title can't be empty.");
         if (string.IsNullOrWhiteSpace(description)) return Result<Auction>.Invalid("Description can't be empty.");

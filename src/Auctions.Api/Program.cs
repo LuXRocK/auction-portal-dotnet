@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Auctions.Api.Configuration;
 using Auctions.Api.Services;
+using Auctions.Api.Domain;
+using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,10 +16,18 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder
 
 builder.Services.Configure<AuctionSettings>(
     builder.Configuration.GetSection(AuctionSettings.SectionName));
+
 builder.Services.AddSingleton(TimeProvider.System);
+
 builder.Services.AddScoped<AuctionService>();
 
 builder.Services.AddProblemDetails();
+
+builder.Services.AddIdentityApiEndpoints<ApplicationUser>()
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<AppDbContext>();
+
+builder.Services.AddAuthorization();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
@@ -33,7 +43,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
+
 app.UseAuthorization();
+
+app.MapGroup("api/auth").MapIdentityApi<ApplicationUser>().WithTags("Auth");
 
 app.MapControllers();
 
