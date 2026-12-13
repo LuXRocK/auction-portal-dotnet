@@ -1,7 +1,7 @@
 ﻿using Auctions.Api.Services;
 using Auctions.Shared.Auctions;
+using Auctions.Shared.Bids;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
@@ -44,5 +44,13 @@ public class AuctionsController(AuctionService service) : ControllerBase
     {
         var result = await service.UpdateAsync(GetUserId(), id, request, cancellationToken);
         return this.ToHttp(result);
+    }
+
+    [HttpPost("{id:int}/bids")]
+    [Authorize]
+    public async Task<IActionResult> PlaceBid(int id, PlaceBidRequest request, CancellationToken cancellationToken)
+    {
+        var result = await service.PlaceBidAsync(GetUserId(), id, request, cancellationToken);
+        return this.ToHttp(result, dto => StatusCode(StatusCodes.Status201Created, dto));
     }
 }

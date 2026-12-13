@@ -1,4 +1,5 @@
 ﻿using Auctions.Api.Domain;
+using System.Security.Cryptography;
 
 namespace Auctions.Tests.Domain;
 
@@ -150,5 +151,26 @@ public class AuctionUpdateDetailsTests
 
         Assert.True(!result.IsSuccess);
         Assert.Equal(ErrorType.Forbidden, result.Error);
+    }
+
+    [Fact]
+    public void UpdateDetails_AuctionHasBids_ReturnsValidation()
+    {
+        var auction = CreateActiveAuction();
+        auction.PlaceBid("Bidder", auction.StartingPrice, now, 5);
+        var startsAt = auction.StartsAt;
+        var endsAt = auction.EndsAt;
+
+        var result = auction.UpdateDetails("Seller", "Rower górski", "Rower, mało używany", 1020m, now);
+
+        Assert.True(!result.IsSuccess);
+        Assert.Equal(ErrorType.Validation, result.Error);
+        Assert.Equal("Rower", auction.Title);
+        Assert.Equal("Rower miejski", auction.Description);
+        Assert.Equal(100m, auction.StartingPrice);
+        Assert.Equal(100m, auction.CurrentPrice);
+        Assert.Equal(startsAt, auction.StartsAt);
+        Assert.Equal(endsAt, auction.EndsAt);
+        Assert.Equal(AuctionStatus.Active, auction.Status);
     }
 }

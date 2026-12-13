@@ -2,6 +2,7 @@
 using Auctions.Api.Data;
 using Auctions.Api.Domain;
 using Auctions.Shared.Auctions;
+using Auctions.Shared.Bids;
 using Auctions.Shared.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -96,7 +97,9 @@ public class AuctionService(
         UpdateAuctionRequest request,
         CancellationToken cancellationToken)
     {
-        var auction = await db.Auctions.FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
+        var auction = await db.Auctions
+            .Include(a => a.Bids)
+            .FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
 
         if (auction is null) return Result<AuctionDto>.NotFound($"Auction {id} not found");
 
@@ -114,4 +117,28 @@ public class AuctionService(
         return Result<AuctionDto>.Success(auction.ToDto());
     }
 
+    public async Task<Result<BidDto>> PlaceBidAsync(
+        string bidderId,
+        int auctionId,
+        PlaceBidRequest request,
+        CancellationToken cancellationToken)
+    {
+        var auction = await db.Auctions
+            .Include(a => a.Bids)
+            .FirstOrDefaultAsync(a => a.Id == auctionId, cancellationToken);
+
+        if (auction is null) return Result<BidDto>.NotFound($"Auction {auctionId} not found");
+
+        var result = auction.PlaceBid(
+            bidderId: bidderId,
+            amount: request.Amount,
+            now: timeProvider.GetUtcNow(),
+            minIncrement: settings.Value.MinIncrement);
+
+        if (!result.IsSuccess) return Result<BidDto>.Failure(result.Error.Value, result.Message);
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        return Result<BidDto>.Success(result.Value!.ToDto());
+    }
 }

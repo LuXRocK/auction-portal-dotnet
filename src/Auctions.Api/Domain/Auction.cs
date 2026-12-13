@@ -6,13 +6,15 @@ public class Auction
 {
     public int Id { get; set; }
     public string Title { get; set; } = string.Empty;
-    public string Description {  get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
     public string SellerId { get; set; } = string.Empty;
     public decimal StartingPrice { get; set; }
     public decimal CurrentPrice { get; set; }
     public DateTimeOffset StartsAt { get; set; }
     public DateTimeOffset EndsAt { get; set; }
     public AuctionStatus Status { get; set; } = AuctionStatus.Active;
+    private readonly List<Bid> _bids = [];
+    public IReadOnlyCollection<Bid> Bids => _bids;
 
     // Concurrency token: mapped to PostgreSQL system column xmin
     [Timestamp]
@@ -59,11 +61,10 @@ public class Auction
     {
         if (userId != SellerId) return Result<Auction>.Forbidden("Only the owner can update auction.");
         if (Status != AuctionStatus.Active || EndsAt <= now) return Result<Auction>.Invalid("Only active auctions can be edited.");
+        if (_bids.Count != 0) return Result<Auction>.Invalid("Cannot edit auction that already has bids.");
         if (string.IsNullOrWhiteSpace(title)) return Result<Auction>.Invalid("Title can't be empty.");
         if (string.IsNullOrWhiteSpace(description)) return Result<Auction>.Invalid("Description can't be empty.");
         if (startingPrice <= 0) return Result<Auction>.Invalid("Starting price must be greater than zero.");
-
-        //TODO: block editing when the auction alredy has bids
 
         Title = title.Trim();
         Description = description.Trim();
@@ -71,6 +72,36 @@ public class Auction
         CurrentPrice = startingPrice;
 
         return Result<Auction>.Success(this);
+    }
+
+    public Result<Bid> PlaceBid(
+        string bidderId,
+        decimal amount,
+        DateTimeOffset now,
+        decimal minIncrement)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(bidderId);
+        if (bidderId == SellerId) return Result<Bid>.Forbidden("Seller cannot bid on their own auction.");
+        if (Status != AuctionStatus.Active || EndsAt <= now) return Result<Bid>.Invalid("Cannot bid on an inactive auction.");
+        if (_bids.Count == 0)
+        {
+            if (amount < StartingPrice) return Result<Bid>.Invalid("First bid cannot be smaller than starting price.");
+        }
+        else
+        {
+            if (bidderId == _bids.MaxBy(bid => bid.Amount)!.BidderId) return Result<Bid>.Invalid("Bidder cannot be the same as current auction leader.");
+            if (amount < CurrentPrice + minIncrement) return Result<Bid>.Invalid($"Bid cannot be smaller than current price ({CurrentPrice}), plus minimal increment ({minIncrement}.00).");
+        }
+        var bid = new Bid
+        {
+            Amount = amount,
+            BidderId = bidderId,
+            PlacedAt = now,
+            AuctionId = Id
+        };
+        _bids.Add(bid);
+        CurrentPrice = amount;
+        return Result<Bid>.Success(bid);
     }
 }
 

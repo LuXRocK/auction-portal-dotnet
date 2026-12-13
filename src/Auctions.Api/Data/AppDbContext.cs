@@ -7,6 +7,7 @@ namespace Auctions.Api.Data;
 public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<Auction> Auctions => Set<Auction>();
+    public DbSet<Bid> Bids => Set<Bid>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -19,6 +20,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             auction.Property(a => a.StartingPrice).HasPrecision(12, 2);
             auction.Property(a => a.CurrentPrice).HasPrecision(12, 2);
             auction.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);
+
+            auction.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(a => a.SellerId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Bid>(bid =>
+        {
+            bid.Property(b => b.Amount).HasPrecision(12, 2);
+
+            bid.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(b => b.BidderId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
