@@ -6,7 +6,8 @@ public enum ErrorType
 {
     NotFound,
     Validation,
-    Forbidden
+    Forbidden,
+    Conflict
 }
 
 public class Result<T>
@@ -26,5 +27,6 @@ public class Result<T>
     public static Result<T> NotFound(string message) => new(default, ErrorType.NotFound, message);
     public static Result<T> Invalid(string message) => new(default, ErrorType.Validation, message);
     public static Result<T> Forbidden(string message) => new(default, ErrorType.Forbidden, message);
+    public static Result<T> Conflict(string message) => new(default, ErrorType.Conflict, message);
     public static Result<T> Failure(ErrorType error, string message) => new(default, error, message);
 }

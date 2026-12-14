@@ -7,4 +7,5 @@ public class AuctionSettings
     public int MinDurationDays { get; set; } = 1;
     public int MaxDurationDays { get; set; } = 30;
     public decimal MinIncrement { get; set; } = 5;
+    public int MaxBidAttempts { get; set; } = 3;
 }

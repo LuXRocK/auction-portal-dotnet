@@ -30,6 +30,10 @@ public static class ResultsMapping
         {
             return controller.Problem(detail: result.Message, statusCode: StatusCodes.Status403Forbidden);
         }
+        else if (result.Error == ErrorType.Conflict)
+        {
+            return controller.Problem(detail: result.Message, statusCode: StatusCodes.Status409Conflict);
+        }
         else
         {
             return controller.Problem(detail: "An unexpected problem occurred", statusCode: StatusCodes.Status500InternalServerError);

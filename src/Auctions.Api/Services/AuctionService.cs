@@ -6,6 +6,7 @@ using Auctions.Shared.Bids;
 using Auctions.Shared.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using System.Formats.Asn1;
 
 namespace Auctions.Api.Services;
 
@@ -123,22 +124,36 @@ public class AuctionService(
         PlaceBidRequest request,
         CancellationToken cancellationToken)
     {
-        var auction = await db.Auctions
-            .Include(a => a.Bids)
-            .FirstOrDefaultAsync(a => a.Id == auctionId, cancellationToken);
+        var rules = settings.Value;
+        for (int attempt = 0; attempt < rules.MaxBidAttempts; attempt++)
+        {
+            var auction = await db.Auctions
+                    .Include(a => a.Bids)
+                    .FirstOrDefaultAsync(a => a.Id == auctionId, cancellationToken);
 
-        if (auction is null) return Result<BidDto>.NotFound($"Auction {auctionId} not found");
+            if (auction is null) return Result<BidDto>.NotFound($"Auction {auctionId} not found");
 
-        var result = auction.PlaceBid(
-            bidderId: bidderId,
-            amount: request.Amount,
-            now: timeProvider.GetUtcNow(),
-            minIncrement: settings.Value.MinIncrement);
+            var result = auction.PlaceBid(
+                bidderId: bidderId,
+                amount: request.Amount,
+                now: timeProvider.GetUtcNow(),
+                minIncrement: rules.MinIncrement);
 
-        if (!result.IsSuccess) return Result<BidDto>.Failure(result.Error.Value, result.Message);
-
-        await db.SaveChangesAsync(cancellationToken);
-
-        return Result<BidDto>.Success(result.Value!.ToDto());
+            if (!result.IsSuccess)
+            {
+                if (attempt > 0 && result.Error.Value == ErrorType.Validation) return Result<BidDto>.Conflict($"Auction price changed to {auction.CurrentPrice} while your bid was being placed. Minimum bid is now {auction.CurrentPrice + rules.MinIncrement}.");
+                return Result<BidDto>.Failure(result.Error.Value, result.Message);
+            }
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                return Result<BidDto>.Success(result.Value!.ToDto());
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                db.ChangeTracker.Clear();
+            }
+        }
+        return Result<BidDto>.Conflict("Auction is being bid on heavily right now. Please try again.");
     }
 }
