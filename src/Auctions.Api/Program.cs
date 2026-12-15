@@ -5,6 +5,7 @@ using Auctions.Api.Configuration;
 using Auctions.Api.Services;
 using Auctions.Api.Domain;
 using Microsoft.AspNetCore.Identity;
+using Auctions.Api.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +30,10 @@ builder.Services.AddIdentityApiEndpoints<ApplicationUser>()
 
 builder.Services.AddAuthorization();
 
+builder.Services.AddSignalR();
+
+builder.Services.AddSingleton<IAuctionNotifier, SignalRAuctionNotifier>();
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -48,6 +53,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapGroup("api/auth").MapIdentityApi<ApplicationUser>().WithTags("Auth");
+app.MapHub<AuctionHub>("/hubs/auctions");
 
 app.MapControllers();
 

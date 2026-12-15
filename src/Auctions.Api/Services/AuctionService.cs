@@ -4,16 +4,17 @@ using Auctions.Api.Domain;
 using Auctions.Shared.Auctions;
 using Auctions.Shared.Bids;
 using Auctions.Shared.Common;
+using Auctions.Shared.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using System.Formats.Asn1;
 
 namespace Auctions.Api.Services;
 
 public class AuctionService(
     AppDbContext db,
     TimeProvider timeProvider,
-    IOptions<AuctionSettings> settings)
+    IOptions<AuctionSettings> settings,
+    IAuctionNotifier notifier)
 {
     public async Task<Result<PagedResult<AuctionDto>>> GetAuctionsAsync(
         AuctionQuery query,
@@ -147,6 +148,13 @@ public class AuctionService(
             try
             {
                 await db.SaveChangesAsync(cancellationToken);
+                var message = new BidPlacedMessage
+                (
+                    AuctionId: auctionId,
+                    CurrentPrice: auction.CurrentPrice,
+                    PlacedAt: result.Value!.PlacedAt
+                );
+                await notifier.BidPlacedAsync(message, cancellationToken);
                 return Result<BidDto>.Success(result.Value!.ToDto());
             }
             catch (DbUpdateConcurrencyException)
