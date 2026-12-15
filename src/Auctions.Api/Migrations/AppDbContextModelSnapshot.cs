@@ -133,9 +133,14 @@ namespace Auctions.Api.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
+                    b.Property<string>("WinnerId")
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
 
                     b.HasIndex("SellerId");
+
+                    b.HasIndex("WinnerId");
 
                     b.ToTable("Auctions");
                 });
@@ -310,6 +315,11 @@ namespace Auctions.Api.Migrations
                         .HasForeignKey("SellerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Auctions.Api.Domain.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("WinnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Auctions.Api.Domain.Bid", b =>

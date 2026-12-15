@@ -15,6 +15,7 @@ public class Auction
     public AuctionStatus Status { get; set; } = AuctionStatus.Active;
     private readonly List<Bid> _bids = [];
     public IReadOnlyCollection<Bid> Bids => _bids;
+    public string? WinnerId { get; set; }
 
     // Concurrency token: mapped to PostgreSQL system column xmin
     [Timestamp]
@@ -102,6 +103,15 @@ public class Auction
         _bids.Add(bid);
         CurrentPrice = amount;
         return Result<Bid>.Success(bid);
+    }
+
+    public Result<Auction> Close(DateTimeOffset now)
+    {
+        if (Status != AuctionStatus.Active) return Result<Auction>.Invalid("Cannot close an auction that is not active.");
+        if (EndsAt > now) return Result<Auction>.Invalid("Cannot close an auction that has not yet ended.");
+        Status = AuctionStatus.Ended;
+        WinnerId = _bids.MaxBy(bid => bid.Amount)?.BidderId;
+        return Result<Auction>.Success(this);
     }
 }
 

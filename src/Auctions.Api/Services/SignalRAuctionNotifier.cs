@@ -10,4 +10,9 @@ public class SignalRAuctionNotifier(IHubContext<AuctionHub> hubContext) : IAucti
     {
         await hubContext.Clients.Group(AuctionHub.GetGroupName(message.AuctionId)).SendAsync(AuctionHubEvents.BidPlaced, message, cancellationToken);
     }
+
+    public async Task AuctionEndedAsync(AuctionEndedMessage message, CancellationToken cancellationToken)
+    {
+        await hubContext.Clients.Group(AuctionHub.GetGroupName(message.AuctionId)).SendAsync(AuctionHubEvents.AuctionEnded, message, cancellationToken);
+    }
 }

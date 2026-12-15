@@ -25,6 +25,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
                 .WithMany()
                 .HasForeignKey(a => a.SellerId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            auction.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(a => a.WinnerId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Bid>(bid =>
