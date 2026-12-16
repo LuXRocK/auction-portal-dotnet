@@ -18,6 +18,9 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder
 builder.Services.Configure<AuctionSettings>(
     builder.Configuration.GetSection(AuctionSettings.SectionName));
 
+builder.Services.Configure<EmailSettings>(
+    builder.Configuration.GetSection(EmailSettings.SectionName));
+
 builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddScoped<AuctionService>();
@@ -33,6 +36,8 @@ builder.Services.AddAuthorization();
 builder.Services.AddSignalR();
 
 builder.Services.AddSingleton<IAuctionNotifier, SignalRAuctionNotifier>();
+
+builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
