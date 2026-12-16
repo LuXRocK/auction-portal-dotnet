@@ -25,6 +25,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddScoped<AuctionService>();
 
+builder.Services.AddScoped<AuctionClosingService>();
+
 builder.Services.AddProblemDetails();
 
 builder.Services.AddIdentityApiEndpoints<ApplicationUser>()
