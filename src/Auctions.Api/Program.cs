@@ -6,6 +6,7 @@ using Auctions.Api.Services;
 using Auctions.Api.Domain;
 using Microsoft.AspNetCore.Identity;
 using Auctions.Api.Hubs;
+using Auctions.Api.BackgroundJobs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +41,8 @@ builder.Services.AddSignalR();
 builder.Services.AddSingleton<IAuctionNotifier, SignalRAuctionNotifier>();
 
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+
+builder.Services.AddHostedService<AuctionClosingWorker>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();

@@ -38,7 +38,7 @@ public class AuctionClosingService(
         }
     }
 
-    public async Task TrySendEmailAsync(string? recipient, string subject, string body, CancellationToken cancellationToken)
+    private async Task TrySendEmailAsync(string? recipient, string subject, string body, CancellationToken cancellationToken)
     {
         if (recipient is null) return;
         try
@@ -62,7 +62,7 @@ public class AuctionClosingService(
         {
             await TrySendEmailAsync(sellerEmail,
                 subject: "Your auction ended without bids.",
-                body: $"Your auction \"{auction.Title}\" has ended. Nobady placed a bid so you can list the item again.",
+                body: $"Your auction \"{auction.Title}\" has ended. Nobody placed a bid so you can list the item again.",
                 cancellationToken);
         }
         else
