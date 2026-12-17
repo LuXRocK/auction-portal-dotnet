@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
+using Microsoft.AspNetCore.TestHost;
+using Auctions.Api.BackgroundJobs;
 
 namespace Auctions.Tests.Integration;
 
@@ -17,10 +19,20 @@ public class AuctionsApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgres:18").Build();
 
+    public FakeEmailSender EmailSender { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Default", _db.GetConnectionString());
         builder.UseEnvironment("Testing");
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IEmailSender>(EmailSender);
+
+            var worker = services.Single(d => d.ImplementationType == typeof(AuctionClosingWorker));
+            services.Remove(worker);
+        });
+            
     }
 
     public async Task InitializeAsync()
@@ -67,5 +79,28 @@ public class AuctionsApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         var result = await service.CreateAsync(sellerId, request, CancellationToken.None);
         Assert.True(result.IsSuccess);
         return result.Value!.Id;
+    }
+
+    public async Task EndAuctionAsync(int auctionId)
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Auctions
+            .Where(a => a.Id == auctionId)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.EndsAt,
+            DateTimeOffset.UtcNow.AddMinutes(-1)));
+    }
+
+    public async Task CloseEndedAuctionsInNewScopeAsync()
+    {
+        using var scope = Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<AuctionClosingService>();
+        await service.CloseEndedAuctionsAsync(CancellationToken.None);
+    }
+    public async Task<Auction> GetAuctionAsync(int auctionId)
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.Auctions.SingleAsync(a => a.Id == auctionId);
     }
 }
