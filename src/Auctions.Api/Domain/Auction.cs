@@ -16,6 +16,8 @@ public class Auction
     private readonly List<Bid> _bids = [];
     public IReadOnlyCollection<Bid> Bids => _bids;
     public string? WinnerId { get; set; }
+    private readonly List<AuctionImage> _images = [];
+    public IReadOnlyCollection<AuctionImage> Images => _images;
 
     // Concurrency token: mapped to PostgreSQL system column xmin
     [Timestamp]
@@ -60,7 +62,7 @@ public class Auction
         decimal startingPrice,
         DateTimeOffset now)
     {
-        if (userId != SellerId) return Result<Auction>.Forbidden("Only the owner can update auction.");
+        if (userId != SellerId) return Result<Auction>.Forbidden("Only the seller can update auction.");
         if (Status != AuctionStatus.Active || EndsAt <= now) return Result<Auction>.Invalid("Only active auctions can be edited.");
         if (_bids.Count != 0) return Result<Auction>.Invalid("Cannot edit auction that already has bids.");
         if (string.IsNullOrWhiteSpace(title)) return Result<Auction>.Invalid("Title can't be empty.");
@@ -90,8 +92,8 @@ public class Auction
         }
         else
         {
-            if (bidderId == _bids.MaxBy(bid => bid.Amount)!.BidderId) return Result<Bid>.Invalid("Bidder cannot be the same as current auction leader.");
-            if (amount < CurrentPrice + minIncrement) return Result<Bid>.Invalid($"Bid cannot be smaller than current price ({CurrentPrice}), plus minimal increment ({minIncrement}.00).");
+            if (bidderId == _bids.MaxBy(bid => bid.Amount)!.BidderId) return Result<Bid>.Invalid("You are already the highest bidder.");
+            if (amount < CurrentPrice + minIncrement) return Result<Bid>.Invalid($"Bid must be at least {CurrentPrice + minIncrement:0.00}.");
         }
         var bid = new Bid
         {
@@ -112,6 +114,35 @@ public class Auction
         Status = AuctionStatus.Ended;
         WinnerId = _bids.MaxBy(bid => bid.Amount)?.BidderId;
         return Result<Auction>.Success(this);
+    }
+
+    public Result<AuctionImage> AddImage(string userId, string fileName, int maxImages, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        if (userId != SellerId) return Result<AuctionImage>.Forbidden("Only the seller can add images to this auction.");
+        if (Status != AuctionStatus.Active || EndsAt <= now) return Result<AuctionImage>.Invalid("Images can only be added to an active auction.");
+        if (_bids.Count != 0) return Result<AuctionImage>.Invalid("Images cannot be added once the auction has bids.");
+        if (_images.Count >= maxImages) return Result<AuctionImage>.Invalid($"An auction can have at most {maxImages} images.");
+        var order = _images.Count == 0 ? 1 : _images.Max(i => i.Order) + 1;
+        var image = new AuctionImage
+        {
+            AuctionId = Id,
+            FileName = fileName,
+            Order = order
+        };
+        _images.Add(image);
+        return Result<AuctionImage>.Success(image);
+    }
+
+    public Result<AuctionImage> RemoveImage(string userId, int imageId, DateTimeOffset now)
+    {
+        if (userId != SellerId) return Result<AuctionImage>.Forbidden("Only the seller can remove images from this auction.");
+        if (Status != AuctionStatus.Active || EndsAt <= now) return Result<AuctionImage>.Invalid("Images can only be removed from an active auction.");
+        if (_bids.Count != 0) return Result<AuctionImage>.Invalid("Images cannot be removed once the auction has bids.");
+        var image = _images.Find(i => i.Id == imageId);
+        if (image is null) return Result<AuctionImage>.NotFound($"Image {imageId} not found.");
+        _images.Remove(image);
+        return Result<AuctionImage>.Success(image);
     }
 }
 

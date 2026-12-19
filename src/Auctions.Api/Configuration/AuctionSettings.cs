@@ -8,4 +8,5 @@ public class AuctionSettings
     public decimal MinIncrement { get; set; } = 5;
     public int MaxBidAttempts { get; set; } = 3;
     public int ClosingIntervalSeconds { get; set; } = 15;
+    public int MaxImages { get; set; } = 10;
 }

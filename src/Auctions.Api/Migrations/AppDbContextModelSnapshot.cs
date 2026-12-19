@@ -145,6 +145,32 @@ namespace Auctions.Api.Migrations
                     b.ToTable("Auctions");
                 });
 
+            modelBuilder.Entity("Auctions.Api.Domain.AuctionImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AuctionId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuctionId");
+
+                    b.ToTable("AuctionImages");
+                });
+
             modelBuilder.Entity("Auctions.Api.Domain.Bid", b =>
                 {
                     b.Property<int>("Id")
@@ -322,6 +348,15 @@ namespace Auctions.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("Auctions.Api.Domain.AuctionImage", b =>
+                {
+                    b.HasOne("Auctions.Api.Domain.Auction", null)
+                        .WithMany("Images")
+                        .HasForeignKey("AuctionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Auctions.Api.Domain.Bid", b =>
                 {
                     b.HasOne("Auctions.Api.Domain.Auction", null)
@@ -391,6 +426,8 @@ namespace Auctions.Api.Migrations
             modelBuilder.Entity("Auctions.Api.Domain.Auction", b =>
                 {
                     b.Navigation("Bids");
+
+                    b.Navigation("Images");
                 });
 #pragma warning restore 612, 618
         }
