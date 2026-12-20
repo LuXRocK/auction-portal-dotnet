@@ -9,7 +9,9 @@ namespace Auctions.Api.Controllers;
 
 [ApiController]
 [Route("api/auctions")]
-public class AuctionsController(AuctionService service) : ControllerBase
+public class AuctionsController(
+    AuctionService service,
+    AuctionImageService imageService) : ControllerBase
 {
     private string GetUserId()
     {
@@ -52,5 +54,22 @@ public class AuctionsController(AuctionService service) : ControllerBase
     {
         var result = await service.PlaceBidAsync(GetUserId(), id, request, cancellationToken);
         return this.ToHttp(result, dto => StatusCode(StatusCodes.Status201Created, dto));
+    }
+
+    [HttpPost("{id:int}/images")]
+    [Authorize]
+    public async Task<IActionResult> AddImage(int id, IFormFile file, CancellationToken cancellationToken)
+    {
+        await using var content = file.OpenReadStream();
+        var result = await imageService.AddAsync(GetUserId(), id, content, cancellationToken);
+        return this.ToHttp(result, dto => StatusCode(StatusCodes.Status201Created, dto));
+    }
+
+    [HttpDelete("{id:int}/images/{imageId:int}")]
+    [Authorize]
+    public async Task<IActionResult> RemoveImage(int id, int imageId, CancellationToken cancellationToken)
+    {
+        var result = await imageService.RemoveAsync(GetUserId(), id, imageId, cancellationToken);
+        return this.ToHttp(result, _ => StatusCode(StatusCodes.Status204NoContent));
     }
 }
