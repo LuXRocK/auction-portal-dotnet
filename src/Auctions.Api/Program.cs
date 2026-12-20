@@ -22,6 +22,9 @@ builder.Services.Configure<AuctionSettings>(
 builder.Services.Configure<EmailSettings>(
     builder.Configuration.GetSection(EmailSettings.SectionName));
 
+builder.Services.Configure<FileStorageSettings>(
+    builder.Configuration.GetSection(FileStorageSettings.SectionName));
+
 builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddScoped<AuctionService>();
@@ -41,6 +44,8 @@ builder.Services.AddSignalR();
 builder.Services.AddSingleton<IAuctionNotifier, SignalRAuctionNotifier>();
 
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+
+builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
 
 builder.Services.AddHostedService<AuctionClosingWorker>();
 
