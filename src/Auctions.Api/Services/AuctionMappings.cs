@@ -13,6 +13,7 @@ public static class AuctionMappings
         auction.CurrentPrice,
         auction.StartsAt,
         auction.EndsAt,
-        auction.Status.ToString());
+        auction.Status.ToString(),
+        auction.Images.OrderBy(i => i.Order).Select(i => i.ToDto()).ToList());
 }
 

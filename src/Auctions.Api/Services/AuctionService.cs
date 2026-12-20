@@ -20,7 +20,9 @@ public class AuctionService(
         AuctionQuery query,
         CancellationToken cancellationToken)
     {
-        var auctions = db.Auctions.AsNoTracking();
+        var auctions = db.Auctions
+            .Include(a => a.Images)
+            .AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
@@ -59,6 +61,7 @@ public class AuctionService(
     public async Task<Result<AuctionDto>> GetByIdAsync(int id, CancellationToken cancellationToken)
     {
         var auction = await db.Auctions
+            .Include(a => a.Images)
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
 
@@ -100,6 +103,7 @@ public class AuctionService(
         CancellationToken cancellationToken)
     {
         var auction = await db.Auctions
+            .Include(a => a.Images)
             .Include(a => a.Bids)
             .FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
 

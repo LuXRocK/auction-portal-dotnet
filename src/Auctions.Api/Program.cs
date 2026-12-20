@@ -7,6 +7,8 @@ using Auctions.Api.Domain;
 using Microsoft.AspNetCore.Identity;
 using Auctions.Api.Hubs;
 using Auctions.Api.BackgroundJobs;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -64,6 +66,17 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+var uploadsPath = Path.Combine(
+    app.Environment.ContentRootPath,
+    app.Services.GetRequiredService<IOptions<FileStorageSettings>>().Value.RootPath);
+Directory.CreateDirectory(uploadsPath);
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsPath),
+    RequestPath = "/uploads"
+});
 
 app.UseAuthentication();
 

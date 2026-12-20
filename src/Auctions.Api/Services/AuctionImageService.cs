@@ -50,7 +50,7 @@ public class AuctionImageService(
             throw;
         }
         var image = result.Value!;
-        return Result<AuctionImageDto>.Success(new AuctionImageDto(image.Id, $"/uploads/{path}", image.Order));
+        return Result<AuctionImageDto>.Success(image.ToDto());
     }
 
     public async Task<Result<AuctionImageDto>> RemoveAsync(string userId, int auctionId, int imageId, CancellationToken cancellationToken)
@@ -76,7 +76,7 @@ public class AuctionImageService(
         {
             logger.LogError(ex, "Could not delete image file {Path}.", path);
         }
-        return Result<AuctionImageDto>.Success(new AuctionImageDto(image.Id, $"/uploads/{path}", image.Order));
+        return Result<AuctionImageDto>.Success(image.ToDto());
     }
 
     private static string GetPath(int auctionId, string fileName) => $"auctions/{auctionId}/{fileName}";

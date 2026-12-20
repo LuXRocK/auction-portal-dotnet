@@ -8,4 +8,5 @@ public record AuctionDto(
     decimal CurrentPrice,
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt,
-    string Status);
+    string Status,
+    IReadOnlyList<AuctionImageDto> Images);
