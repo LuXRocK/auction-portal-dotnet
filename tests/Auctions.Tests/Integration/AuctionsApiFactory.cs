@@ -32,6 +32,7 @@ public class AuctionsApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             var worker = services.Single(d => d.ImplementationType == typeof(AuctionClosingWorker));
             services.Remove(worker);
         });
+        builder.UseSetting("FileStorage:RootPath", Path.Combine(Path.GetTempPath(), "auction-tests-uploads"));
             
     }
 
@@ -53,6 +54,29 @@ public class AuctionsApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         using var scope = Services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<AuctionService>();
         return await service.PlaceBidAsync(bidderId, auctionId, new PlaceBidRequest { Amount = amount }, CancellationToken.None);
+    }
+
+    public async Task<Result<AuctionImageDto>> AddImageInNewScopeAsync(string userId, int auctionId, byte[] content)
+    {
+        using var scope = Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<AuctionImageService>();
+        return await service.AddAsync(userId, auctionId, new MemoryStream(content), CancellationToken.None);
+    }
+
+    public async Task<AuctionDto> GetAuctionDtoInNewScopeAsync(int auctionId)
+    {
+        using var scope = Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<AuctionService>();
+        var result = await service.GetByIdAsync(auctionId, CancellationToken.None);
+        Assert.True(result.IsSuccess);
+        return result.Value!;
+    }
+
+    public async Task<Result<AuctionImageDto>> RemoveImageInNewScopeAsync(string userId, int auctionId, int imageId)
+    {
+        using var scope = Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<AuctionImageService>();
+        return await service.RemoveAsync(userId, auctionId, imageId, CancellationToken.None);
     }
 
     public async Task<string> CreateUserAsync(string name)
