@@ -29,6 +29,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddScoped<AuctionService>();
 
+builder.Services.AddScoped<AuctionImageService>();
+
 builder.Services.AddScoped<AuctionClosingService>();
 
 builder.Services.AddProblemDetails();

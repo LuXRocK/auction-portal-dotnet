@@ -9,4 +9,5 @@ public class AuctionSettings
     public int MaxBidAttempts { get; set; } = 3;
     public int ClosingIntervalSeconds { get; set; } = 15;
     public int MaxImages { get; set; } = 10;
+    public int MaxImageSizeBytes { get; set; } = 5242880;
 }
