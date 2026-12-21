@@ -5,30 +5,71 @@
 
 <h1>Auctions</h1>
 
-@if (page is null)
+<form class="row g-2 mb-3" @onsubmit="SearchAsync">
+    <div class="col-md-6">
+        <input class="form-control" placeholder="Search by title" @bind="search" />
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" @bind="status" @bind:after="SearchAsync">
+            <option value="">All statuses</option>
+            <option value="Active">Active</option>
+            <option value="Ended">Ended</option>
+            <option value="Cancelled">Cancelled</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <button type="submit" class="btn btn-primary w-100">Search</button>
+    </div>
+</form>
+
+@if (result is null)
 {
     <p>Loading...</p>
 }
 else
 {
-    @if (page.Items.Count == 0)
+    @if (result.Items.Count == 0)
     {
-        <p>No auctions yet.</p>
+        <p>No auctions found.</p>
     }
     <ul>
-        @foreach (var auction in page.Items)
+        @foreach (var auction in result.Items)
         {
             <li>@auction.Title, current price: @auction.CurrentPrice.ToString("0.00") zł</li>
         }
     </ul>
+
+    <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-outline-secondary" disabled="@(currentPage <= 1)" @onclick="() => GoToPageAsync(currentPage - 1)">Previous</button>
+        <span>Page @result.Page of @result.TotalPages</span>
+        <button class="btn btn-outline-secondary" disabled="@(currentPage >= result.TotalPages)" @onclick="() => GoToPageAsync(currentPage + 1)">Next</button>
+    </div>
 }
 
 @code {
-    private PagedResult<AuctionDto>? page;
+    private PagedResult<AuctionDto>? result;
+    private string? search;
+    private string? status;
+    private int currentPage = 1;
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task SearchAsync()
     {
-        var query = new AuctionQuery();
-        page = await AuctionsClient.GetAuctionsAsync(query);
+        currentPage = 1;
+        return LoadAsync();
+
+    }
+
+    private Task GoToPageAsync(int pageNumber)
+    {
+        currentPage = pageNumber;
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var query = new AuctionQuery { Search = search, Status = status, Page = currentPage };
+        result = await AuctionsClient.GetAuctionsAsync(query);
     }
 }
