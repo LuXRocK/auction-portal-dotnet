@@ -35,7 +35,7 @@ else
     <ul>
         @foreach (var auction in result.Items)
         {
-            <li>@auction.Title, current price: @auction.CurrentPrice.ToString("0.00") zł</li>
+            <li><a href="auctions/@auction.Id">@auction.Title</a>, current price: @auction.CurrentPrice.ToString("0.00") zł</li>
         }
     </ul>
 

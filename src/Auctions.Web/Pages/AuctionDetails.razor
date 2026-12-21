@@ -1,0 +1,67 @@
+﻿@page "/auctions/{Id:int}"
+@inject AuctionsClient AuctionsClient
+
+@if (loading)
+{
+    <p>Loading...</p>
+}
+else if (auction is null)
+{
+    <PageTitle>Not found</PageTitle>
+    <h1>Auction not found</h1>
+    <a href="auctions">Back to the list</a>
+}
+else
+{
+    <PageTitle>@auction.Title</PageTitle>
+    <h1>@auction.Title</h1>
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        @foreach (var image in auction.Images)
+        {
+            <img src="@AuctionsClient.GetImageUrl(image)" alt="@auction.Title" class="img-thumbnail" style="max-height: 200px" />
+        }
+    </div>
+
+    <p>@auction.Description</p>
+
+    <dl class="row">
+        <dt class="col-sm-3">Starting price</dt><dd class="col-sm-9">@auction.StartingPrice.ToString("0.00") zł</dd>
+        <dt class="col-sm-3">Current price</dt><dd class="col-sm-9">@auction.CurrentPrice.ToString("0.00") zł</dd>
+        <dt class="col-sm-3">Started</dt><dd class="col-sm-9">@auction.StartsAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</dd>
+        <dt class="col-sm-3">Ends</dt><dd class="col-sm-9">@auction.EndsAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm") (@TimeLeft)</dd>
+        <dt class="col-sm-3">Status</dt><dd class="col-sm-9">@auction.Status.ToString()</dd>
+    </dl>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private AuctionDto? auction;
+    private bool loading = true;
+
+    private string TimeLeft
+    {
+        get
+        {
+            var left = auction!.EndsAt - DateTimeOffset.UtcNow;
+            if (left <= TimeSpan.Zero) return "ended";
+            if (left.TotalDays >= 1)
+            {
+                return $"{left.Days}d {left.Hours}h {left.Minutes}min";
+            } 
+            else
+            {
+                return $"{left.Hours}h {left.Minutes}min";
+            }
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        auction = await AuctionsClient.GetAuctionAsync(Id);
+        loading = false;
+    }
+}
