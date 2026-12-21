@@ -1,0 +1,34 @@
+﻿@page "/auctions"
+@inject AuctionsClient AuctionsClient
+
+<PageTitle>Auctions</PageTitle>
+
+<h1>Auctions</h1>
+
+@if (page is null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    @if (page.Items.Count == 0)
+    {
+        <p>No auctions yet.</p>
+    }
+    <ul>
+        @foreach (var auction in page.Items)
+        {
+            <li>@auction.Title, current price: @auction.CurrentPrice.ToString("0.00") zł</li>
+        }
+    </ul>
+}
+
+@code {
+    private PagedResult<AuctionDto>? page;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var query = new AuctionQuery();
+        page = await AuctionsClient.GetAuctionsAsync(query);
+    }
+}

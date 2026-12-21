@@ -41,6 +41,15 @@ builder.Services.AddIdentityApiEndpoints<ApplicationUser>()
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<AppDbContext>();
 
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy => policy
+        .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+?? [])
+        .AllowAnyHeader()
+        .AllowAnyMethod());
+});
+
 builder.Services.AddAuthorization();
 
 builder.Services.AddSignalR();
@@ -66,6 +75,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors();
 
 var uploadsPath = Path.Combine(
     app.Environment.ContentRootPath,
